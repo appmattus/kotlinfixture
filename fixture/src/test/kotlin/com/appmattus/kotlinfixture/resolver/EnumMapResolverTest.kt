@@ -35,7 +35,7 @@ class EnumMapResolverTest {
 
     val context = TestContext(
         Configuration(),
-        CompositeResolver(EnumMapResolver(), EnumResolver(), StringResolver(), KTypeResolver())
+        CompositeResolver(EnumMapResolver(), EnumResolver(), IterableKTypeResolver(), StringResolver(), KTypeResolver())
     )
 
     @Test
@@ -75,6 +75,18 @@ class EnumMapResolverTest {
 
         @Suppress("unused")
         ValueB
+    }
+
+    @Test
+    fun `Resolves parameterized values`() {
+        val seeded = context.seedRandom()
+        assertIsRandom {
+            val result = seeded.resolve(typeOf<EnumMap<MultiEnumClass, List<String>>>())
+
+            assertTrue(result is EnumMap<*, *>)
+            assertTrue(result.values.all { it is List<*> })
+            result.size
+        }
     }
 
     @Test
