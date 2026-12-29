@@ -54,16 +54,16 @@ internal class EnumMapResolver : Resolver {
     private fun Context.generateEnumMap(obj: KType): Any? {
         val argType = obj.arguments.first().type!!
         val enumClass = argType.classifier as KClass<*>
-        val valueClass = obj.arguments[1].type?.classifier as KClass<*>
+        val valueType = obj.arguments[1].type!!
 
         val enumMap = enumMapConstructor.call(enumClass.java)
 
         val allValues = (enumClass.members.first { it.name == "values" }.call() as Array<*>).toMutableList()
 
-        // Verify the value class can be resolved, we check here in case the size below is zero
-        resolve(valueClass).also {
+        // Verify the value type can be resolved even if the size below is zero
+        resolve(valueType).also {
             if (it is Unresolved) {
-                return createUnresolved("Unable to create $valueClass", listOf(it))
+                return createUnresolved("Unable to create $valueType", listOf(it))
             }
         }
 
@@ -71,10 +71,10 @@ internal class EnumMapResolver : Resolver {
             val index = random.nextInt(allValues.size)
 
             val key = allValues.removeAt(index)
-            val value = resolve(valueClass)
+            val value = resolve(valueType)
 
             if (value is Unresolved) {
-                return createUnresolved("Unable to create $valueClass", listOf(value))
+                return createUnresolved("Unable to create $valueType", listOf(value))
             }
 
             enumMapPut.call(enumMap, key, value)

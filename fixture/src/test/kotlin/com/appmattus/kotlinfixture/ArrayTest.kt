@@ -17,7 +17,11 @@
 package com.appmattus.kotlinfixture
 
 import com.appmattus.kotlinfixture.config.TestGenerator.fixture
+import com.appmattus.kotlinfixture.decorator.nullability.AlwaysNullStrategy
+import com.appmattus.kotlinfixture.decorator.nullability.NeverNullStrategy
+import com.appmattus.kotlinfixture.decorator.nullability.nullabilityStrategy
 import kotlin.test.Test
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -26,6 +30,18 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalUnsignedTypes::class)
 class ArrayTest {
+
+    @Test
+    fun `Nullable array respects the nullability strategy`() {
+        assertNull(fixture<Array<String>?> { nullabilityStrategy(AlwaysNullStrategy) })
+    }
+
+    @Test
+    fun `Non-null value of a nullable boxed array keeps its component type`() {
+        val result = fixture<Array<Int>?> { nullabilityStrategy(NeverNullStrategy) }
+
+        assertTrue(Array<Int>::class.isInstance(result))
+    }
 
     @Test
     fun arrayBoolean() {
