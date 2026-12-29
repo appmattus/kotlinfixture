@@ -19,23 +19,27 @@ package com.appmattus.kotlinfixture.resolver
 import com.appmattus.kotlinfixture.Context
 import com.appmattus.kotlinfixture.Unresolved
 import com.appmattus.kotlinfixture.Unresolved.Companion.createUnresolved
+import com.appmattus.kotlinfixture.decorator.nullability.wrapNullability
 import com.appmattus.kotlinfixture.typeOf
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
 import kotlin.reflect.full.starProjectedType
+import kotlin.reflect.full.withNullability
 
 internal class ArrayKTypeResolver : Resolver {
 
     // Only array types are handled, so return early for any other type before the slower checks in resolveArray
-    override fun resolve(context: Context, obj: Any): Any =
-        if (((obj as? KType)?.classifier as? KClass<*>)?.java?.isArray == true) {
-            resolveArray(context, obj)
+    override fun resolve(context: Context, obj: Any): Any? =
+        if (obj is KType && (obj.classifier as? KClass<*>)?.java?.isArray == true && obj.arguments.isNotEmpty()) {
+            context.wrapNullability(obj) {
+                resolveArray(context, obj.withNullability(false))
+            }
         } else {
             Unresolved.Unhandled
         }
 
     @Suppress("ReturnCount")
-    private fun resolveArray(context: Context, obj: Any): Any {
+    private fun resolveArray(context: Context, obj: KType): Any {
         // Special handling for primitive arrays as Kotlin's KType seems to see Array<Int> as IntArray etc when looking at the classifier
         // See https://youtrack.jetbrains.com/issue/KT-52170/Reflection-typeOfArrayLong-gives-classifier-LongArray
         when (obj) {
@@ -49,7 +53,7 @@ internal class ArrayKTypeResolver : Resolver {
             CharArrayKType -> return (context.resolve(CharArray::class) as CharArray).toTypedArray()
         }
 
-        if (obj is KType && obj.classifier?.starProjectedType == Array<Any?>::class.starProjectedType) {
+        if (obj.classifier?.starProjectedType == Array<Any?>::class.starProjectedType) {
             val size = context.configuration.repeatCount()
 
             val type = obj.arguments[0].type!!
